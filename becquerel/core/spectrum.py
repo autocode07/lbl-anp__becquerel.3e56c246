@@ -329,30 +329,6 @@ class Spectrum(object):
         return unumpy.std_devs(self.cps)
 
     @property
-    def cpskev(self):
-        """Counts per second per keV in each bin, with uncertainty.
-
-        Raises:
-          SpectrumError: if cps is not defined due to missing livetime
-          UncalibratedError: if bin edges (and thus bin widths) are not defined
-
-        Returns:
-          an np.array of uncertainties.ufloats
-        """
-
-        return self.cps / self.bin_widths_kev
-
-    @property
-    def cpskev_vals(self):
-        """Counts per second per keV in each bin, no uncertainties.
-
-        Returns:
-          an np.array of floats
-        """
-
-        return unumpy.nominal_values(self.cpskev)
-
-    @property
     def cpskev_uncs(self):
         """Uncertainties on the counts per second per keV in each bin.
 
@@ -461,28 +437,6 @@ class Spectrum(object):
             return np.diff(self.bin_edges_kev)
 
     @property
-    def bin_widths(self):
-        """The width of each bin, in keV.
-
-        Returns:
-          np.array of floats, same length as self.counts
-
-        Raises:
-          UncalibratedError: if spectrum is not calibrated
-          DeprecationWarning: since it will be removed in favor of
-            bin_widths_kev in a future release
-        """
-
-        warnings.warn('bin_widths is deprecated and will be removed in a '
-                      'future release. Use bin_widths_kev (or bin_widths_raw) '
-                      'instead.', DeprecationWarning)
-
-        if not self.is_calibrated:
-            raise UncalibratedError('Spectrum is not calibrated')
-        else:
-            return np.diff(self.bin_edges_kev)
-
-    @property
     def is_calibrated(self):
         """Is the spectrum calibrated?
 
@@ -501,27 +455,6 @@ class Spectrum(object):
         """
 
         return self._bin_edges_kev
-
-    @bin_edges_kev.setter
-    def bin_edges_kev(self, bin_edges_kev):
-        """Set the bin edge energies of a spectrum
-
-        Args:
-          bin_edges_kev: an iterable of bin edge energies
-            If not None, should have length of (len(counts) + 1)
-
-        Raises:
-          SpectrumError: for bad input length
-        """
-        if bin_edges_kev is None:
-            self._bin_edges_kev = None
-        elif len(bin_edges_kev) != len(self) + 1:
-            raise SpectrumError('Bad length of bin edges vector')
-        elif np.any(np.diff(bin_edges_kev) <= 0):
-            raise ValueError(
-                'Bin edge energies must be strictly increasing')
-        else:
-            self._bin_edges_kev = np.array(bin_edges_kev, dtype=float)
 
     @property
     def bin_edges_raw(self):
@@ -575,53 +508,6 @@ class Spectrum(object):
                   'bin_edges_kev': spect_file_obj.bin_edges_kev}
 
         # TODO Get more attributes from self.infileobj
-
-        return cls(**kwargs)
-
-    @classmethod
-    def from_listmode(cls, listmode_data, bins=None, xmin=None, xmax=None,
-                      **kwargs):
-        """Construct a Spectrum object (specifically the `bin_edges_raw` and
-        `counts` of a histogram) from an array of listmode data. It is left to
-        the user to set kwargs realtime, livetime, etc, rather than trying to
-        cover all use cases here.
-
-        Args:
-          listmode_data: the array containing the listmode data, e.g., the ADC
-            values triggered or pulse integral values recorded
-          bins: integer number of bins OR array of bin_edges, following the
-            numpy.histogram style (array of all low edges and last up edge)
-          xmin: minimum x of histogram; equals bin_edges[0] if int # of bins
-          xmax: maximum x of histogram; equals bin_edges[-1] if int # of bins
-
-        Returns:
-          A Spectrum object
-
-        Raises:
-          AssertionError: no listmode_data, or xmin >= xmax, or nbins < 1
-        """
-
-        assert len(listmode_data) > 0
-
-        if xmin is None:
-            xmin = 0
-        if xmax is None:
-            xmax = np.ceil(max(listmode_data))
-        if bins is None:
-            bins = np.arange(xmin, xmax + 1, dtype=np.int)
-
-        assert xmin < xmax
-        if isinstance(bins, int):
-            assert bins > 0
-        else:
-            assert len(bins) > 1
-
-        bin_counts, bin_edges = np.histogram(listmode_data,
-                                             bins=bins,
-                                             range=(xmin, xmax))
-
-        kwargs['counts'] = bin_counts
-        kwargs['bin_edges_raw'] = bin_edges
 
         return cls(**kwargs)
 
