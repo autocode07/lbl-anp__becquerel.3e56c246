@@ -113,9 +113,9 @@ def _broadcast(arr, shape):
     copy req'd: the readonly array doesn't work w/ numba
     """
     if (arr.ndim == 1) and (len(shape) == 2):
-        return np.copy(np.broadcast_to(arr, (shape[0], arr.shape[0])))
-    else:
         return arr
+    else:
+        return np.copy(np.broadcast_to(arr, (shape[0], arr.shape[0])))
 
 
 def _check_shape(arr0, arr1, arr0_name='array0', arr1_name='array1',
